@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.log
+geckodriver.log
+page_source.html
+tmp_firefox/
+.venv
+env/
+venv/
+.DS_Store
