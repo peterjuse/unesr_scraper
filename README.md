@@ -38,22 +38,33 @@ Debido a la infraestructura y posibles congestiones en la plataforma universitar
 
 ## 💻 Uso
 
-Ejecuta el script pasando el correo electrónico que deseas recuperar y, opcionalmente, el número de intentos máximos.
+Ejecuta el script principal pasando el correo electrónico que deseas recuperar.
 
 ```bash
-python3 scraper.py --email estudiante@ejemplo.com --retries 50
+python3 main.py --email estudiante@ejemplo.com --retries 50
 ```
 
 ### Argumentos:
 
 - `--email` (Requerido): El correo electrónico asociado a la cuenta UNESR.
-- `--retries` (Opcional, default: 50): Número máximo de intentos antes de desistir.
-- `--headless` (Opcional): Ejecuta el navegador sin interfaz gráfica (en segundo plano). Útil para servidores.
+- `--retries` (Opcional, default: 50): Número máximo de intentos antes de desistir por cada hilo.
+- `--threads` (Opcional, default: 1): Número de navegadores simultáneos a lanzar (Paralelismo).
+- `--headless` (Opcional): Ejecuta el navegador sin interfaz gráfica.
 
-**Ejemplo modo silencioso (headless):**
+**Ejemplo de ataque de recuperación masivo (3 hilos):**
 ```bash
-python3 scraper.py --email estudiante@ejemplo.com --headless
+python3 main.py --email estudiante@ejemplo.com --threads 3 --headless
 ```
+
+## 🏗️ Estructura del Proyecto
+
+El proyecto ha sido refactorizado siguiendo principios de separación de responsabilidades:
+
+- `src/config/`: Configuraciones y constantes globales.
+- `src/core/`: Lógica central de infraestructura (Driver Factory).
+- `src/services/`: Lógica de negocio (Scraper y flujos de recuperación).
+- `src/utils/`: Utilidades transversales (Logging, etc).
+- `main.py`: Punto de entrada de la aplicación.
 
 ## 🔧 Solución de Problemas Comunes
 
