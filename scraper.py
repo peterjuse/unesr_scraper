@@ -3,6 +3,8 @@ import logging
 import time
 import sys
 import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
 from selenium import webdriver
@@ -46,15 +48,18 @@ def get_firefox_driver(headless: bool = False) -> webdriver.Firefox:
     options.add_argument("--disable-gpu")
     options.add_argument("--window-size=1920,1080")
     
-    logger.info(f"Levantando Firefox... 🦊 (Headless: {headless})")
+    # Identificador del hilo actual para logging y paths únicos
+    thread_name = threading.current_thread().name
+    logger.info(f"[{thread_name}] Levantando Firefox... 🦊 (Headless: {headless})")
     
-    # FIX: Configurar TMPDIR para evitar problemas con Snap
-    # Firefox Snap no puede leer /tmp del sistema, necesita un directorio en $HOME
+    # FIX: Configurar TMPDIR único por hilo para evitar colisiones
     user_home = os.path.expanduser("~")
-    tmp_path = os.path.join(user_home, "tmp_firefox")
+    # Limpiar nombre del hilo para usar en path
+    safe_thread_name = "".join(x for x in thread_name if x.isalnum())
+    tmp_path = os.path.join(user_home, f"tmp_firefox_{safe_thread_name}")
     os.makedirs(tmp_path, exist_ok=True)
     os.environ["TMPDIR"] = tmp_path
-    logger.info(f"TMPDIR configurado a: {tmp_path}")
+    logger.info(f"[{thread_name}] TMPDIR configurado a: {tmp_path}")
 
     # Usamos GeckoDriverManager para gestionar el driver automáticamente
     driver_path = GeckoDriverManager().install()
@@ -207,9 +212,16 @@ def run_recovery_process(email: str, headless: bool = False, max_retries: int = 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Scraper de Recuperación UNESR 🎓")
     parser.add_argument("--email", required=True, type=str, help="Email a recuperar")
-    parser.add_argument("--retries", default=50, type=int, help="Número máximo de reintentos")
+    parser.add_argument("--retries", default=50, type=int, help="Número máximo de reintentos por hilo")
     parser.add_argument("--headless", action="store_true", help="Ejecutar en modo headless (sin interfaz gráfica)")
+    parser.add_argument("--threads", default=1, type=int, help="Número de hilos simultáneos (paralelismo)")
     
     args = parser.parse_args()
     
-    run_recovery_process(args.email, args.headless, args.retries)
+    if args.threads > 1:
+        logger.info(f"🚀 Iniciando ejecución paralela con {args.threads} hilos...")
+        with ThreadPoolExecutor(max_workers=args.threads) as executor:
+            for i in range(args.threads):
+                executor.submit(run_recovery_process, args.email, args.headless, args.retries)
+    else:
+        run_recovery_process(args.email, args.headless, args.retries)
